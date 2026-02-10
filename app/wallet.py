@@ -5,12 +5,7 @@ Handles seed phrase validation and Ethereum wallet derivation using BIP39/BIP44 
 """
 import logging
 from typing import Dict, Any, List, Optional
-import binascii
-import hashlib
-import hmac
 from mnemonic import Mnemonic
-import bip32utils
-from web3 import Web3
 from eth_account import Account
 
 logger = logging.getLogger(__name__)
