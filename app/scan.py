@@ -41,9 +41,6 @@ async def scan_seed_phrase(seed_phrase: str, config: Dict[str, Any]) -> List[Dic
     include_private_keys = scan_settings.get('include_private_keys', True)
     logger.debug(f"Using gap limit of {gap_limit}")
 
-    # Create API instance for blockchain data
-    api = EtherscanAPI(api_key=config.get('api_keys', {}).get('etherscan', ''))
-
     # Derive addresses from seed phrase
     wallet_deriver = WalletDeriver(
         derivation_paths=scan_settings.get('derivation_paths', []),
@@ -54,31 +51,32 @@ async def scan_seed_phrase(seed_phrase: str, config: Dict[str, Any]) -> List[Dic
     addresses = wallet_deriver.derive_all_addresses(seed_phrase)
     logger.info(f"Derived {len(addresses)} addresses from seed phrase")
 
-    # Add blockchain data to addresses
-    enriched_addresses = await enrich_addresses(
-        addresses,
-        api=api,
-        check_balance=check_balance,
-        check_transactions=check_transactions,
-        gap_limit=gap_limit,
-        batch_size=batch_size
-    )
-    
+    # Create API instance and enrich addresses with blockchain data
+    async with EtherscanAPI(api_key=config.get('api_keys', {}).get('etherscan', '')) as api:
+        enriched_addresses = await enrich_addresses(
+            addresses,
+            api=api,
+            check_balance=check_balance,
+            check_transactions=check_transactions,
+            gap_limit=gap_limit,
+            batch_size=batch_size
+        )
+
     # Add seed phrase to each address for reference
     for address in enriched_addresses:
         address['seed_phrase'] = seed_phrase
-    
-    # Handle private keys based on config - DO NOT MASK if include_private_keys is true
+
+    # Handle private keys based on config
     if not include_private_keys:
         for address in enriched_addresses:
             if "private_key" in address:
                 address["private_key"] = "[MASKED]"
-    
+
     # Filter addresses based on gap limit logic
     final_addresses = apply_gap_limit(enriched_addresses, gap_limit)
-    
+
     logger.info(f"Found {len([a for a in final_addresses if a.get('used', False)])} used addresses")
-    
+
     return final_addresses
 
 def apply_gap_limit(addresses: List[Dict[str, Any]], gap_limit: int) -> List[Dict[str, Any]]:
