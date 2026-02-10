@@ -1,5 +1,12 @@
 # eth-key-seed-scan
 
+![Python](https://img.shields.io/badge/Python-3.9+-3776AB?logo=python&logoColor=white)
+![Ethereum](https://img.shields.io/badge/Ethereum-BIP44-3C3C3D?logo=ethereum&logoColor=white)
+![Etherscan](https://img.shields.io/badge/Etherscan-API-21325B)
+![License](https://img.shields.io/badge/License-MIT-green)
+![aiohttp](https://img.shields.io/badge/aiohttp-async-2C5BB4)
+![pandas](https://img.shields.io/badge/pandas-export-150458?logo=pandas&logoColor=white)
+
 Derive Ethereum private keys from BIP39 seed phrases, scan derived addresses for on-chain activity, and export the results.
 
 ## Overview
