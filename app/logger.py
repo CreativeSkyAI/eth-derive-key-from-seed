@@ -3,7 +3,6 @@ ETH_Seed_Scanner - Logging Module
 
 Sets up structured logging with configurable levels and handlers.
 """
-import os
 import logging
 import sys
 from datetime import datetime
@@ -101,10 +100,10 @@ def log_seed_phrase_error(seed_phrase, error_message):
     error_details.append(f"Partial Seed: '{safe_phrase}'")
     
     # Word count diagnostics
+    from app.wallet import VALID_WORD_COUNTS
     word_count = len(words)
-    valid_counts = [12, 15, 18, 21, 24]
-    error_details.append(f"Word Count: {word_count} (Valid counts are: {valid_counts})")
-    error_details.append(f"Invalid Word Count: {'Yes' if word_count not in valid_counts else 'No'}")
+    error_details.append(f"Word Count: {word_count} (Valid counts are: {list(VALID_WORD_COUNTS)})")
+    error_details.append(f"Invalid Word Count: {'Yes' if word_count not in VALID_WORD_COUNTS else 'No'}")
     
     # Check for common spacing issues
     original_length = len(seed_phrase.split())
@@ -145,12 +144,12 @@ def log_seed_phrase_error(seed_phrase, error_message):
         error_details.append(f"Couldn't analyze words: {str(e)}")
     
     # Log specific suggestions based on word count
-    if word_count < min(valid_counts):
-        error_details.append(f"Suggestion: Seed phrase is too short. BIP39 requires at least {min(valid_counts)} words.")
-    elif word_count > max(valid_counts):
-        error_details.append(f"Suggestion: Seed phrase is too long. BIP39 requires at most {max(valid_counts)} words.")
-    elif word_count not in valid_counts:
-        closest_valid = min(valid_counts, key=lambda x: abs(x - word_count))
+    if word_count < min(VALID_WORD_COUNTS):
+        error_details.append(f"Suggestion: Seed phrase is too short. BIP39 requires at least {min(VALID_WORD_COUNTS)} words.")
+    elif word_count > max(VALID_WORD_COUNTS):
+        error_details.append(f"Suggestion: Seed phrase is too long. BIP39 requires at most {max(VALID_WORD_COUNTS)} words.")
+    elif word_count not in VALID_WORD_COUNTS:
+        closest_valid = min(VALID_WORD_COUNTS, key=lambda x: abs(x - word_count))
         error_details.append(f"Suggestion: Try using {closest_valid} words instead of {word_count}.")
     
     # Log the detailed error info using the logger's error method so it goes to both logs
