@@ -7,10 +7,17 @@ import tempfile
 import pytest
 from app.config import load_config, validate_config
 
-def test_load_config_missing_file():
-    """Test loading a non-existent configuration file raises FileNotFoundError."""
-    with pytest.raises(FileNotFoundError):
-        load_config("nonexistent_config.json")
+def test_load_config_missing_file_creates_default():
+    """Test that loading a non-existent config auto-creates a default."""
+    config_path = os.path.join(tempfile.mkdtemp(), "config.json")
+    try:
+        config = load_config(config_path)
+        assert os.path.exists(config_path)
+        assert 'scan_settings' in config
+        assert 'derivation_paths' in config['scan_settings']
+    finally:
+        if os.path.exists(config_path):
+            os.unlink(config_path)
 
 def test_load_config_invalid_json():
     """Test loading an invalid JSON file raises JSONDecodeError."""
