@@ -1,5 +1,5 @@
 """
-ETH_Seed_Scanner - Wallet Module
+eth-key-seed-scan - Wallet Module
 
 Handles seed phrase validation and Ethereum wallet derivation using BIP39/BIP44 standards.
 """

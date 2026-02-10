@@ -1,6 +1,6 @@
 #!/usr/bin/env python
 """
-Output utilities for ETH_Seed_Scanner
+eth-key-seed-scan - Output Module
 
 This module provides functions for exporting scan results to different formats
 including CSV and Excel, with support for timestamped filenames.

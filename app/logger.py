@@ -1,5 +1,5 @@
 """
-ETH_Seed_Scanner - Logging Module
+eth-key-seed-scan - Logging Module
 
 Sets up structured logging with configurable levels and handlers.
 """
