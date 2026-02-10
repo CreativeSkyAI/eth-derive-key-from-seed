@@ -1,77 +1,80 @@
-# 🔍 ETH_Seed_Scanner
+# ETH Seed Scanner
 
-A specialized tool for Ethereum wallet discovery and analysis from seed phrases.
+A tool for discovering and analyzing active Ethereum wallets derived from BIP39 seed phrases.
 
-## 📋 Overview
+## Overview
 
-ETH_Seed_Scanner automates the process of scanning BIP39 seed phrases to discover active Ethereum wallets. The tool derives addresses using multiple derivation paths, checks balances and transaction history via Etherscan API, and exports the results in a structured format.
+ETH Seed Scanner automates the process of scanning BIP39 seed phrases to discover active Ethereum wallets. It derives addresses using multiple BIP44 derivation paths, queries balances and transaction history via the Etherscan API, and exports results in CSV or Excel format.
 
-## ✨ Features
+## Features
 
-- **🔷 Ethereum-Focused**: Exclusively supports Ethereum wallet discovery and analysis
-- **🔀 Multiple Derivation Paths**: Supports various derivation paths including MetaMask standard path (m/44'/60'/0'/0/x)
-- **🧠 Smart Scanning**: Uses gap limit implementation to efficiently discover active wallets
-- **💰 Balance & Transaction Checking**: Verifies wallet balances and transaction history via Etherscan API
-- **📅 Transaction Dating**: Tracks first and last transaction dates for wallet age analysis
-- **⚡ Asynchronous Processing**: Optimized with async API calls for faster processing
-- **📊 Data Export**: Exports results to CSV and Excel with timestamp-based filenames
-- **🔍 Detailed Error Handling**: Provides comprehensive error logging for invalid seed phrases
-- **⚙️ Output Filtering**: Option to show only used addresses in the final output
-- **🔒 Security-First**: Securely handles sensitive seed phrases and private keys
-- **⚙️ Configurable**: Easy to customize gap limits, derivation paths, and output column ordering
+- **Ethereum-focused** -- supports wallet discovery and analysis on Ethereum mainnet
+- **Multiple derivation paths** -- scans BIP44 standard, account-level, and alternate paths (e.g. `m/44'/60'/0'/0/x`)
+- **Gap limit scanning** -- efficiently discovers active wallets using configurable gap limits
+- **Balance and transaction history** -- retrieves balances, transaction counts, and first/last transaction dates
+- **Asynchronous API calls** -- concurrent requests with rate limiting, retries, and session reuse
+- **CSV and Excel export** -- timestamped output files with configurable column ordering
+- **Detailed validation diagnostics** -- logs word-level analysis for invalid seed phrases
+- **Configurable output filtering** -- option to include only addresses with on-chain activity
+- **Private key controls** -- configurable masking or exclusion of private keys from output
 
-## 📋 Requirements
+## Requirements
 
 - Python 3.9+
-- Required packages:
-  - web3>=6.0.0
-  - eth-account>=0.8.0
-  - bip32utils>=0.3.post4
-  - mnemonic>=0.20.0
-  - aiohttp>=3.8.0
-  - pandas>=2.0.0
-  - xlsxwriter>=3.0.0
-  - openpyxl>=3.0.10
-  - python-dotenv>=1.0.0
-  - click>=8.0.0
-  - tqdm>=4.65.0
-- Etherscan API key
+- Etherscan API key (free tier available at [etherscan.io](https://etherscan.io/apis))
+- Dependencies (installed via `requirements.txt`):
+  - web3, eth-account, mnemonic
+  - aiohttp, pandas, click
+  - openpyxl, xlsxwriter, python-dotenv
 
-## 🚀 Installation
+## Installation
 
 1. Clone the repository:
-```
+```bash
 git clone https://github.com/mskiny/ETH_Seed_Scanner.git
 cd ETH_Seed_Scanner
 ```
 
 2. Create and activate a virtual environment:
-```
+```bash
 python -m venv venv
-.\venv\Scripts\Activate  # On Windows
+source venv/bin/activate        # Linux / macOS
+.\venv\Scripts\Activate         # Windows PowerShell
 ```
 
 3. Install dependencies:
-```
+```bash
 pip install -r requirements.txt
 ```
 
-4. Create a `.env` file with your API keys:
+4. Create a `.env` file with your Etherscan API key:
 ```
 ETHERSCAN_API_KEY=your_etherscan_api_key
 ```
 
-## 🏃‍♂️ Quick Start
+A default `config/config.json` ships with the repository. If the file is missing at runtime, it will be auto-created with sensible defaults.
 
-1. Configure the scan parameters in `config/config.json`
-2. Run the scanner using the provided PowerShell script:
+## Quick Start
+
+```bash
+# Scan a single seed phrase
+python -m app.main --seed "your seed phrase here" --format excel
+
+# Scan multiple seed phrases from a file
+python -m app.main --seed-file seeds.env --format excel
+
+# View all CLI options
+python -m app.main --help
 ```
+
+On Windows, you can also use the provided PowerShell script:
+```powershell
 .\run_scanner.ps1 --seed-file seeds.env --format excel
 ```
 
-## 🔧 Configuration
+## Configuration
 
-The `config/config.json` file allows customization of:
+Edit `config/config.json` to customize scan behavior:
 
 ```json
 {
@@ -79,130 +82,119 @@ The `config/config.json` file allows customization of:
     "etherscan": ""
   },
   "scan_settings": {
-    "derivation_paths": ["m/44'/60'/0'/0/x"],
-    "gap_limit": 10,
+    "derivation_paths": [
+      "m/44'/60'/0'/0/x",
+      "m/44'/60'/x'/0/0",
+      "m/44'/60'/0'/x"
+    ],
+    "gap_limit": 20,
     "batch_size": 5,
     "threads": 4,
     "check_balance": true,
     "check_transactions": true,
-    "include_private_keys": true
+    "include_private_keys": false
   },
   "output_settings": {
     "fields": [
-      "path",
-      "index",
-      "used",
-      "balance",
-      "transaction_count",
-      "first_tx_date",
-      "last_tx_date",
-      "etherscan_url",
-      "address",
-      "private_key",
-      "seed_phrase"
+      "path", "index", "used", "balance", "transaction_count",
+      "first_tx_date", "last_tx_date", "etherscan_url",
+      "address", "private_key", "seed_phrase"
     ],
-    "mask_private_keys": false,
-    "show_only_used_addresses": true,
-    "output_dir": "results"
+    "mask_private_keys": true,
+    "show_only_used_addresses": false,
+    "output_dir": "results",
+    "output_path": "results/scan",
+    "format": "csv"
   }
 }
 ```
 
-### Key Settings:
+### Settings Reference
 
-- **derivation_paths**: Which paths to check for wallet addresses
-- **gap_limit**: Number of consecutive unused addresses to scan before stopping (default: 10)
-- **include_private_keys**: Whether to include private keys in the output
-- **fields**: Order of columns in the output files
-- **mask_private_keys**: Whether to mask private keys for security (default: false)
-- **show_only_used_addresses**: Filter results to only show addresses with activity (default: false)
+| Setting | Description | Default |
+|---------|-------------|---------|
+| `derivation_paths` | BIP44 path patterns to scan (`x` is replaced by index) | 3 standard paths |
+| `gap_limit` | Consecutive unused addresses before stopping | `20` |
+| `batch_size` | Addresses per API batch | `5` |
+| `include_private_keys` | Include private keys in output | `false` |
+| `fields` | Column order in output files | See above |
+| `mask_private_keys` | Replace private keys with `[MASKED]` | `true` |
+| `show_only_used_addresses` | Exclude addresses with no on-chain activity | `false` |
 
-## 🖥️ Usage Examples
+The Etherscan API key can be set in `config.json` or via the `ETHERSCAN_API_KEY` environment variable (`.env` file). The environment variable takes precedence.
 
-```powershell
-# Scan with a single seed phrase
-.\run_scanner.ps1 --seed "your seed phrase here" --format excel
+## Usage
 
-# Scan with multiple seed phrases from a file
-.\run_scanner.ps1 --seed-file seeds.env --format excel
+```bash
+# Single seed phrase, CSV output
+python -m app.main --seed "word1 word2 ... word12" --format csv
 
-# Export as CSV instead of Excel
-.\run_scanner.ps1 --seed-file seeds.env --format csv
+# Batch scan from file, Excel output with timestamps
+python -m app.main --seed-file seeds.env --format excel --timestamp
 
-# Enable debug logging
-.\run_scanner.ps1 --seed-file seeds.env --debug
+# Debug logging
+python -m app.main --seed-file seeds.env --debug
 
-# Custom output location
-.\run_scanner.ps1 --seed-file seeds.env --output custom/path/results.xlsx
-
-# Scan with multiple seed phrases from a file, showing only used addresses
-.\run_scanner.ps1 --seed-file seeds.env --format excel
-
-# Enable detailed logging for invalid seed phrases
-.\run_scanner.ps1 --seed-file seeds.env --debug
+# Custom config file
+python -m app.main --seed-file seeds.env --config path/to/config.json
 ```
 
-## 📊 Data Export Options
+## Export Formats
 
-ETH_Seed_Scanner supports exporting data in multiple formats:
+### CSV
+Plain comma-separated values. Compatible with any spreadsheet application or data pipeline.
 
-### CSV Export
-Simple comma-separated values format for easy import into any spreadsheet software.
+### Excel
+Formatted `.xlsx` file with:
+- Bold headers with gray background
+- Auto-sized columns
+- Date formatting for transaction date columns
+- Yes/No display for the `used` column
+- Clickable Etherscan hyperlinks
+- Column ordering based on the `fields` configuration
 
-### Excel Export
-Rich Excel format with the following enhancements:
-- Formatted headers with background color
-- Auto-sized columns for better readability
-- Date formatting for transaction dates
-- Yes/No formatting for the 'used' column
-- Clickable Etherscan links for each address
-- Column ordering based on config.json preferences
+Use `--format excel` to select Excel output.
 
-To specify the export format, use the `--format` flag:
-```
-.\run_scanner.ps1 --seed-file seeds.env --format excel
-```
+## Gap Limit Algorithm
 
-## 🔍 Gap Limit Explanation
+The scanner uses a gap limit algorithm similar to HD wallet discovery in MetaMask and other wallet software:
 
-The scanner implements a "gap limit" algorithm, similar to how wallets like MetaMask discover accounts:
+1. For each derivation path, addresses are checked sequentially starting at index 0.
+2. Scanning continues until `gap_limit` consecutive unused addresses are found after the last active address.
+3. All addresses up to and including the gap window are included in the output.
 
-1. For each derivation path, it sequentially checks addresses (index 0, 1, 2...)
-2. It continues scanning until it finds a specified number (gap_limit) of consecutive unused addresses
-3. This ensures all active wallets are found without checking an unnecessary number of addresses
+Example with `gap_limit=20`: if addresses at indices 0, 3, and 5 have on-chain activity, the scanner includes addresses 0 through 25 (index 5 + 20 gap).
 
-Example with gap_limit=10:
-- If addresses at indices 0, 3, and 5 are active
-- The scanner continues until 10 consecutive unused addresses are found after index 5
-- This means it will scan addresses 0-15 before stopping
+## Output Schema
 
-## 🗂️ Output Format
+Output files contain the following columns (order configurable via `fields` in config):
 
-The scanner produces either CSV or Excel files with the following columns (customizable in config.json):
+| Column | Description |
+|--------|-------------|
+| `path` | BIP44 derivation path used to generate the address |
+| `index` | Index position within the derivation path |
+| `used` | Whether the address has balance or transaction history |
+| `balance` | Current balance in ETH |
+| `transaction_count` | Total number of transactions |
+| `first_tx_date` | Date of the first transaction (YYYY-MM-DD) |
+| `last_tx_date` | Date of the most recent transaction (YYYY-MM-DD) |
+| `etherscan_url` | Link to view the address on Etherscan |
+| `address` | Ethereum address |
+| `private_key` | Private key (if `include_private_keys` is enabled) |
+| `seed_phrase` | Source seed phrase |
 
-1. **path**: The derivation path used to generate this address
-2. **index**: Index position within the derivation path
-3. **used**: Whether the address has been used (has balance or transactions)
-4. **balance**: Current wallet balance in wei
-5. **transaction_count**: Number of transactions for this address
-6. **first_tx_date**: When the wallet was first used (date of first transaction)
-7. **last_tx_date**: When the wallet was last active (date of most recent transaction)
-8. **etherscan_url**: Link to view the address on Etherscan
-9. **address**: The Ethereum wallet address
-10. **private_key**: The private key for this address (if include_private_keys=true)
-11. **seed_phrase**: The source seed phrase
+## Security
 
-## 🔐 Security Considerations
+- Never share output files containing private keys or seed phrases.
+- Set `include_private_keys: false` when generating reports intended for distribution.
+- Store seed phrase files securely and avoid transmitting them over insecure channels.
+- Consider running in an air-gapped or otherwise isolated environment when handling high-value wallets.
+- The `.gitignore` is configured to exclude `.env`, `seeds.env`, and result files from version control.
 
-- Never share output files containing private keys or seed phrases
-- Use `include_private_keys: false` when generating reports for sharing
-- Store seed phrases securely and avoid transmitting them over insecure channels
-- Consider running in a secure, offline environment for handling high-value wallets
+## Contributing
 
-## 🤝 Contributing
+Contributions are welcome. Please open a pull request with a clear description of the change.
 
-Contributions are welcome! Please feel free to submit a Pull Request.
+## License
 
-## 📜 License
-
-This project is licensed under the MIT License - see the LICENSE file for details.
+This project is licensed under the MIT License. See the LICENSE file for details.
