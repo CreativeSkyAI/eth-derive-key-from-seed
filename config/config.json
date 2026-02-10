@@ -1,0 +1,38 @@
+{
+  "api_keys": {
+    "etherscan": ""
+  },
+  "scan_settings": {
+    "derivation_paths": [
+      "m/44'/60'/0'/0/x",
+      "m/44'/60'/x'/0/0",
+      "m/44'/60'/0'/x"
+    ],
+    "gap_limit": 20,
+    "batch_size": 5,
+    "threads": 4,
+    "check_balance": true,
+    "check_transactions": true,
+    "include_private_keys": false
+  },
+  "output_settings": {
+    "fields": [
+      "path",
+      "index",
+      "used",
+      "balance",
+      "transaction_count",
+      "first_tx_date",
+      "last_tx_date",
+      "etherscan_url",
+      "address",
+      "private_key",
+      "seed_phrase"
+    ],
+    "mask_private_keys": true,
+    "show_only_used_addresses": false,
+    "output_dir": "results",
+    "output_path": "results/scan",
+    "format": "csv"
+  }
+}

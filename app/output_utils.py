@@ -10,7 +10,6 @@ import logging
 import pandas as pd
 from datetime import datetime
 from typing import List, Dict, Any, Optional
-import json
 
 logger = logging.getLogger(__name__)
 
@@ -113,19 +112,11 @@ def export_to_excel(df: pd.DataFrame, output_path: str, config: Optional[Dict[st
         config: Configuration dictionary for additional export options
     """
     try:
-        # Load config to get field order
-        config_path = 'config/config.json'
+        # Get field order from the passed config
         field_order = []
-        
-        try:
-            if os.path.exists(config_path):
-                with open(config_path, 'r') as f:
-                    config = json.load(f)
-                    if 'output_settings' in config and 'fields' in config['output_settings']:
-                        field_order = config['output_settings']['fields']
-                        logger.debug(f"Using field order from config: {field_order}")
-        except Exception as e:
-            logger.warning(f"Could not load field order from config: {str(e)}")
+        if config and 'output_settings' in config and 'fields' in config['output_settings']:
+            field_order = config['output_settings']['fields']
+            logger.debug(f"Using field order from config: {field_order}")
         
         # Remove balance_eth as requested
         if 'balance_eth' in df.columns:
@@ -203,11 +194,20 @@ def export_to_excel(df: pd.DataFrame, output_path: str, config: Optional[Dict[st
         if 'etherscan_url' in df.columns:
             etherscan_url_col_idx = df.columns.get_loc('etherscan_url')
             worksheet.write(0, etherscan_url_col_idx, "Etherscan Link", header_format)
-            
+            link_format = workbook.add_format({
+                'align': 'center',
+                'font_color': 'blue',
+                'underline': True
+            })
+
             for row_num in range(1, len(df) + 1):
                 url = df.iloc[row_num - 1]['etherscan_url']
                 address = df.iloc[row_num - 1]['address']
-                worksheet.write(row_num, etherscan_url_col_idx, f"View {address[:6]}...{address[-4:]}", workbook.add_format({'align': 'center', 'font_color': 'blue', 'underline': True}))
+                worksheet.write_url(
+                    row_num, etherscan_url_col_idx, url,
+                    link_format,
+                    string=f"View {address[:6]}...{address[-4:]}"
+                )
         
         writer.close()
         logger.info(f"Results exported to Excel: {output_path}")

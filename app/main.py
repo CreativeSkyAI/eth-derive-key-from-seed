@@ -18,6 +18,8 @@ from app.logger import setup_logger
 from app.scan import scan_seed_phrase
 from app.output_utils import export_results
 
+logger = logging.getLogger(__name__)
+
 def read_seed_phrases(seed_file: str) -> List[str]:
     """
     Read seed phrases from a file, one per line.
@@ -53,10 +55,8 @@ async def async_main(config: Dict[str, Any], seed_phrase: str = None, seed_file:
         format_type: Output format (csv or excel)
         timestamp: Whether to include timestamp in filenames
     """
-    setup_logger(debug)
-    logger = logging.getLogger(__name__)
     logger.info("Starting ETH_Seed_Scanner")
-    
+
     # Override config settings with command line options
     if format_type:
         config['output_settings'] = config.get('output_settings', {})

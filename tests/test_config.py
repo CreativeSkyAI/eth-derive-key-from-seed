@@ -5,7 +5,7 @@ import os
 import json
 import tempfile
 import pytest
-from eth_seed_scanner.config import load_config, validate_config
+from app.config import load_config, validate_config
 
 def test_load_config_missing_file():
     """Test loading a non-existent configuration file raises FileNotFoundError."""

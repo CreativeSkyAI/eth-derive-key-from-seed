@@ -93,13 +93,7 @@ class WalletDeriver:
             }
         except Exception as e:
             logger.error(f"Error deriving address for path {path}: {str(e)}")
-            # Return dummy address in case of error (for testing)
-            return {
-                "address": "0x0000000000000000000000000000000000000000",
-                "path": path,
-                "private_key": "error",
-                "error": str(e)
-            }
+            return None
     
     def derive_addresses_for_path(self, seed_phrase: str, path_pattern: str, max_addresses: int = 100) -> List[Dict[str, str]]:
         """
@@ -121,7 +115,10 @@ class WalletDeriver:
             try:
                 path = self._prepare_derivation_path(path_pattern, i)
                 address_info = self.derive_address(seed_phrase, path)
-                
+
+                if address_info is None:
+                    continue
+
                 # Add index for reference
                 address_info["index"] = i
                 

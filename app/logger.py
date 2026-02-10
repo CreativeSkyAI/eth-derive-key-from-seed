@@ -35,12 +35,14 @@ def setup_logger(log_level=logging.INFO, log_file=None):
     console_handler.setLevel(log_level)
     logger.addHandler(console_handler)
     
+    # Ensure logs directory exists
+    logs_dir = Path('logs')
+    logs_dir.mkdir(exist_ok=True)
+
     # Create file handler if log_file specified
     if log_file is None:
-        logs_dir = Path('logs')
-        logs_dir.mkdir(exist_ok=True)
         log_file = logs_dir / f"eth_scan_{datetime.now().strftime('%Y%m%d_%H%M%S')}.log"
-    
+
     file_handler = logging.FileHandler(log_file)
     file_handler.setFormatter(formatter)
     file_handler.setLevel(log_level)
