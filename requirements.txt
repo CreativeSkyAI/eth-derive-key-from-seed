@@ -1,4 +1,4 @@
-# ETH_Seed_Scanner dependencies
+# eth-key-seed-scan dependencies
 
 # Core dependencies
 web3>=6.0.0

@@ -1,5 +1,5 @@
 """
-ETH_Seed_Scanner - Configuration Module
+eth-key-seed-scan - Configuration Module
 
 Handles loading and validating configuration from config.json and .env files.
 """

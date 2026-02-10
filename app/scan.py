@@ -1,5 +1,5 @@
 """
-ETH_Seed_Scanner - Scan Module
+eth-key-seed-scan - Scan Module
 
 Implements the core scanning functionality for Ethereum wallet discovery.
 """

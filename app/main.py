@@ -1,9 +1,9 @@
 #!/usr/bin/env python
 """
-ETH_Seed_Scanner - Main Module
+eth-key-seed-scan - Main Module
 
-Entry point for the Ethereum Seed Scanner application that discovers 
-active Ethereum wallets derived from BIP39 seed phrases.
+Entry point for the CLI. Derives Ethereum private keys from BIP39 seed
+phrases, scans derived addresses for on-chain activity, and exports results.
 """
 import os
 import click
@@ -53,7 +53,7 @@ async def async_main(config: Dict[str, Any], seed_phrase: str = None, seed_file:
         format_type: Output format (csv or excel)
         timestamp: Whether to include timestamp in filenames
     """
-    logger.info("Starting ETH_Seed_Scanner")
+    logger.info("Starting eth-key-seed-scan")
 
     # Override config settings with command line options
     if format_type:
@@ -111,12 +111,12 @@ async def async_main(config: Dict[str, Any], seed_phrase: str = None, seed_file:
               help='Output file format (csv or excel)')
 def main(seed: Optional[str], seed_file: Optional[str], config: str, output: str, 
          debug: bool, timestamp: bool, format_type: str):
-    """ETH_Seed_Scanner: Ethereum wallet discovery tool that scans for active wallets derived from seed phrases."""
+    """eth-key-seed-scan: Derive private keys from BIP39 seed phrases and scan for on-chain activity."""
     
     # Initialize logger
     log_level = logging.DEBUG if debug else logging.INFO
     logger = setup_logger(log_level)
-    logger.info("Starting ETH_Seed_Scanner")
+    logger.info("Starting eth-key-seed-scan")
     
     # Load configuration
     config_data = load_config(config)

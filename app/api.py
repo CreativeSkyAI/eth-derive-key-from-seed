@@ -1,5 +1,5 @@
 """
-ETH_Seed_Scanner - API Module
+eth-key-seed-scan - API Module
 
 Provides integration with Etherscan API for checking Ethereum wallet balances and transactions.
 """

@@ -1,22 +1,29 @@
-# ETH Seed Scanner
+# eth-key-seed-scan
 
-A tool for discovering and analyzing active Ethereum wallets derived from BIP39 seed phrases.
+Derive Ethereum private keys from BIP39 seed phrases, scan derived addresses for on-chain activity, and export the results.
 
 ## Overview
 
-ETH Seed Scanner automates the process of scanning BIP39 seed phrases to discover active Ethereum wallets. It derives addresses using multiple BIP44 derivation paths, queries balances and transaction history via the Etherscan API, and exports results in CSV or Excel format.
+eth-key-seed-scan takes BIP39 seed phrases as input, derives private keys and addresses across multiple BIP44 derivation paths, checks each address against the Ethereum blockchain for balances and transaction history, and exports the keys, addresses, and activity data to CSV or Excel.
+
+In short: **seed phrase in, private keys and wallet activity out.**
+
+## How It Works
+
+1. **Key derivation** -- Each seed phrase is expanded into private keys using BIP44 HD wallet derivation across configurable paths (e.g. `m/44'/60'/0'/0/x`).
+2. **On-chain scanning** -- Each derived address is checked against the Etherscan API for balance and transaction history.
+3. **Gap limit filtering** -- Scanning stops after a configurable number of consecutive unused addresses, matching the behavior of wallets like MetaMask.
+4. **Export** -- Results are written to CSV or formatted Excel, including addresses, private keys (optional), balances, and transaction dates.
 
 ## Features
 
-- **Ethereum-focused** -- supports wallet discovery and analysis on Ethereum mainnet
-- **Multiple derivation paths** -- scans BIP44 standard, account-level, and alternate paths (e.g. `m/44'/60'/0'/0/x`)
-- **Gap limit scanning** -- efficiently discovers active wallets using configurable gap limits
-- **Balance and transaction history** -- retrieves balances, transaction counts, and first/last transaction dates
-- **Asynchronous API calls** -- concurrent requests with rate limiting, retries, and session reuse
-- **CSV and Excel export** -- timestamped output files with configurable column ordering
-- **Detailed validation diagnostics** -- logs word-level analysis for invalid seed phrases
-- **Configurable output filtering** -- option to include only addresses with on-chain activity
-- **Private key controls** -- configurable masking or exclusion of private keys from output
+- **BIP44 key derivation** -- derives private keys from seed phrases across multiple standard and custom derivation paths
+- **On-chain activity detection** -- checks balances, transaction counts, and first/last transaction dates via Etherscan
+- **Gap limit algorithm** -- stops scanning after N consecutive empty addresses, matching HD wallet discovery behavior
+- **Async with retries** -- concurrent API requests with rate limiting, timeouts, and exponential backoff
+- **CSV and Excel export** -- timestamped output with configurable column ordering and clickable Etherscan links
+- **Seed validation diagnostics** -- word-level BIP39 analysis with spelling suggestions for invalid phrases
+- **Private key controls** -- keys can be included, masked, or excluded from output entirely
 
 ## Requirements
 
@@ -57,10 +64,10 @@ A default `config/config.json` ships with the repository. If the file is missing
 ## Quick Start
 
 ```bash
-# Scan a single seed phrase
-python -m app.main --seed "your seed phrase here" --format excel
+# Derive keys and scan a single seed phrase
+python -m app.main --seed "your twelve word seed phrase goes here..." --format excel
 
-# Scan multiple seed phrases from a file
+# Batch scan multiple seed phrases from a file
 python -m app.main --seed-file seeds.env --format excel
 
 # View all CLI options
@@ -74,7 +81,7 @@ On Windows, you can also use the provided PowerShell script:
 
 ## Configuration
 
-Edit `config/config.json` to customize scan behavior:
+Edit `config/config.json` to customize behavior:
 
 ```json
 {
@@ -113,10 +120,10 @@ Edit `config/config.json` to customize scan behavior:
 
 | Setting | Description | Default |
 |---------|-------------|---------|
-| `derivation_paths` | BIP44 path patterns to scan (`x` is replaced by index) | 3 standard paths |
+| `derivation_paths` | BIP44 path patterns to derive keys from (`x` is replaced by index) | 3 standard paths |
 | `gap_limit` | Consecutive unused addresses before stopping | `20` |
 | `batch_size` | Addresses per API batch | `5` |
-| `include_private_keys` | Include private keys in output | `false` |
+| `include_private_keys` | Include derived private keys in output | `false` |
 | `fields` | Column order in output files | See above |
 | `mask_private_keys` | Replace private keys with `[MASKED]` | `true` |
 | `show_only_used_addresses` | Exclude addresses with no on-chain activity | `false` |
@@ -157,9 +164,9 @@ Use `--format excel` to select Excel output.
 
 ## Gap Limit Algorithm
 
-The scanner uses a gap limit algorithm similar to HD wallet discovery in MetaMask and other wallet software:
+The scanner uses a gap limit algorithm matching HD wallet discovery in MetaMask and similar software:
 
-1. For each derivation path, addresses are checked sequentially starting at index 0.
+1. For each derivation path, keys are derived and addresses checked sequentially starting at index 0.
 2. Scanning continues until `gap_limit` consecutive unused addresses are found after the last active address.
 3. All addresses up to and including the gap window are included in the output.
 
@@ -171,7 +178,7 @@ Output files contain the following columns (order configurable via `fields` in c
 
 | Column | Description |
 |--------|-------------|
-| `path` | BIP44 derivation path used to generate the address |
+| `path` | BIP44 derivation path used to derive the key |
 | `index` | Index position within the derivation path |
 | `used` | Whether the address has balance or transaction history |
 | `balance` | Current balance in ETH |
@@ -179,7 +186,7 @@ Output files contain the following columns (order configurable via `fields` in c
 | `first_tx_date` | Date of the first transaction (YYYY-MM-DD) |
 | `last_tx_date` | Date of the most recent transaction (YYYY-MM-DD) |
 | `etherscan_url` | Link to view the address on Etherscan |
-| `address` | Ethereum address |
+| `address` | Ethereum address derived from the key |
 | `private_key` | Private key (if `include_private_keys` is enabled) |
 | `seed_phrase` | Source seed phrase |
 

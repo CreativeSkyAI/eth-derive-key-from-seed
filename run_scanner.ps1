@@ -1,4 +1,4 @@
-# Run ETH_Seed_Scanner
+# Run eth-key-seed-scan
 # This script activates the virtual environment and runs the scanner
 
 # Activate virtual environment
