@@ -6,10 +6,8 @@ Entry point for the Ethereum Seed Scanner application that discovers
 active Ethereum wallets derived from BIP39 seed phrases.
 """
 import os
-import sys
 import click
 import logging
-import pandas as pd
 import asyncio
 from typing import Optional, List, Dict, Any
 
@@ -17,6 +15,8 @@ from app.config import load_config
 from app.logger import setup_logger
 from app.scan import scan_seed_phrase
 from app.output_utils import export_results
+
+logger = logging.getLogger(__name__)
 
 def read_seed_phrases(seed_file: str) -> List[str]:
     """
@@ -53,10 +53,8 @@ async def async_main(config: Dict[str, Any], seed_phrase: str = None, seed_file:
         format_type: Output format (csv or excel)
         timestamp: Whether to include timestamp in filenames
     """
-    setup_logger(debug)
-    logger = logging.getLogger(__name__)
     logger.info("Starting ETH_Seed_Scanner")
-    
+
     # Override config settings with command line options
     if format_type:
         config['output_settings'] = config.get('output_settings', {})
@@ -65,16 +63,8 @@ async def async_main(config: Dict[str, Any], seed_phrase: str = None, seed_file:
     # Get output path from config
     output_path = config.get('output_settings', {}).get('output_path', 'results/scan')
     
-    # Validate configuration
-    # validate_config(config)  # This function is not defined in the provided code
-    
     if seed_phrase:
         # Single seed phrase mode
-        # if not validate_seed_phrase(seed_phrase):  # This function is not defined in the provided code
-        #     logger.error("Invalid seed phrase")
-        #     return
-        
-        # Call scan_seed_phrase with the provided seed phrase
         results = await scan_seed_phrase(seed_phrase, config)
         if results:
             export_results(results, output_path=output_path, 
@@ -83,39 +73,24 @@ async def async_main(config: Dict[str, Any], seed_phrase: str = None, seed_file:
         
     elif seed_file:
         # Batch mode - scan multiple seed phrases from file
-        if not os.path.exists(seed_file):
-            logger.error(f"Seed file not found: {seed_file}")
+        try:
+            seeds = read_seed_phrases(seed_file)
+        except ValueError as e:
+            logger.error(str(e))
             return
-            
-        with open(seed_file, 'r') as f:
-            seeds = []
-            for line in f:
-                line = line.strip()
-                # Skip empty lines and comments
-                if not line or line.startswith('#'):
-                    continue
-                seeds.append(line)
-        
+
         if not seeds:
             logger.error("No valid seed phrases found in file")
             return
-            
+
         # Process each seed phrase
         all_results = []
         for i, seed in enumerate(seeds):
             logger.info(f"Processing seed phrase {i+1}/{len(seeds)}")
-            # if not validate_seed_phrase(seed):  # This function is not defined in the provided code
-            #     logger.warning(f"Skipping invalid seed phrase {i+1}")
-            #     continue
-                
-            # Scan the seed phrase
             seed_results = await scan_seed_phrase(seed, config)
             all_results.extend(seed_results)
-        
-        # Export combined results
-        results = all_results
-        
-        # Export the combined results if we have processed multiple seeds
+
+        # Export the combined results
         if all_results:
             export_results(all_results, output_path=output_path, 
                            use_timestamp=timestamp, format_type=format_type,

@@ -4,6 +4,7 @@
 .env
 seeds.env
 config.json
+!config/config.json
 results/
 logs/*.log
 agent_memory/

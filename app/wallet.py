@@ -5,15 +5,43 @@ Handles seed phrase validation and Ethereum wallet derivation using BIP39/BIP44 
 """
 import logging
 from typing import Dict, Any, List, Optional
-import binascii
-import hashlib
-import hmac
 from mnemonic import Mnemonic
-import bip32utils
-from web3 import Web3
 from eth_account import Account
 
 logger = logging.getLogger(__name__)
+
+# BIP39 valid mnemonic word counts
+VALID_WORD_COUNTS = (12, 15, 18, 21, 24)
+
+
+def validate_seed_phrase(seed_phrase: str) -> tuple:
+    """
+    Validate if a seed phrase is in correct BIP39 format.
+
+    Args:
+        seed_phrase: Seed phrase to validate
+
+    Returns:
+        Tuple of (is_valid, error_message)
+    """
+    if not seed_phrase or len(seed_phrase.strip()) == 0:
+        return False, "Seed phrase is empty"
+
+    words = seed_phrase.strip().split()
+    word_count = len(words)
+
+    if word_count not in VALID_WORD_COUNTS:
+        return False, f"Invalid word count: {word_count} (expected one of {list(VALID_WORD_COUNTS)})"
+
+    try:
+        mnemo = Mnemonic("english")
+        if not mnemo.check(seed_phrase):
+            return False, "Not a valid BIP39 mnemonic (checksum failure or invalid words)"
+    except Exception as e:
+        return False, f"Validation error: {str(e)}"
+
+    return True, ""
+
 
 class WalletDeriver:
     """Class for deriving Ethereum wallets from seed phrases using HD wallet standards."""
@@ -36,19 +64,15 @@ class WalletDeriver:
     def validate_seed_phrase(self, seed_phrase: str) -> bool:
         """
         Validate that a seed phrase can be used to derive a wallet.
-        
+
         Args:
             seed_phrase: BIP39 seed phrase to validate
-            
+
         Returns:
             True if the seed phrase is valid, False otherwise
         """
-        try:
-            # Use the mnemonic library for validation
-            return self.mnemonic_validator.check(seed_phrase)
-        except Exception as e:
-            logger.debug(f"Invalid seed phrase: {str(e)}")
-            return False
+        is_valid, _ = validate_seed_phrase(seed_phrase)
+        return is_valid
     
     def _prepare_derivation_path(self, path_pattern: str, index: int) -> str:
         """
@@ -93,13 +117,7 @@ class WalletDeriver:
             }
         except Exception as e:
             logger.error(f"Error deriving address for path {path}: {str(e)}")
-            # Return dummy address in case of error (for testing)
-            return {
-                "address": "0x0000000000000000000000000000000000000000",
-                "path": path,
-                "private_key": "error",
-                "error": str(e)
-            }
+            return None
     
     def derive_addresses_for_path(self, seed_phrase: str, path_pattern: str, max_addresses: int = 100) -> List[Dict[str, str]]:
         """
@@ -121,7 +139,10 @@ class WalletDeriver:
             try:
                 path = self._prepare_derivation_path(path_pattern, i)
                 address_info = self.derive_address(seed_phrase, path)
-                
+
+                if address_info is None:
+                    continue
+
                 # Add index for reference
                 address_info["index"] = i
                 

@@ -29,10 +29,10 @@ def load_config(config_path: str = "config/config.json") -> Dict[str, Any]:
     # Load environment variables from .env file
     load_dotenv()
     
-    # Ensure config file exists
+    # Create default config if file doesn't exist
     if not os.path.exists(config_path):
-        logger.error(f"Configuration file not found: {config_path}")
-        raise FileNotFoundError(f"Configuration file not found: {config_path}")
+        logger.warning(f"Configuration file not found: {config_path}. Creating default configuration.")
+        create_default_config(config_path)
     
     # Load configuration from file
     try:
@@ -95,13 +95,13 @@ def create_default_config(config_path: str = "config/config.json") -> None:
     """
     default_config = {
         "api_keys": {
-            "etherscan": ""  # This should be populated from .env
+            "etherscan": ""
         },
         "scan_settings": {
             "derivation_paths": [
-                "m/44'/60'/0'/0/x",  # BIP44 standard for ETH/MetaMask
-                "m/44'/60'/x'/0/0",   # Account-level variation
-                "m/44'/60'/0'/x"      # No change address variation
+                "m/44'/60'/0'/0/x",
+                "m/44'/60'/x'/0/0",
+                "m/44'/60'/0'/x"
             ],
             "gap_limit": 20,
             "batch_size": 5,
@@ -111,15 +111,24 @@ def create_default_config(config_path: str = "config/config.json") -> None:
             "include_private_keys": False
         },
         "output_settings": {
-            "csv_fields": [
-                "address",
+            "fields": [
                 "path",
                 "index",
+                "used",
                 "balance",
-                "tx_count",
-                "first_tx_date"
+                "transaction_count",
+                "first_tx_date",
+                "last_tx_date",
+                "etherscan_url",
+                "address",
+                "private_key",
+                "seed_phrase"
             ],
-            "mask_private_keys": True
+            "mask_private_keys": True,
+            "show_only_used_addresses": False,
+            "output_dir": "results",
+            "output_path": "results/scan",
+            "format": "csv"
         }
     }
     

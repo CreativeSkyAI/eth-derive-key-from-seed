@@ -5,11 +5,9 @@ Implements the core scanning functionality for Ethereum wallet discovery.
 """
 import logging
 import asyncio
-from typing import Dict, Any, List, Callable
-import os
-from web3 import Web3
+from typing import Dict, Any, List
 
-from app.wallet import WalletDeriver
+from app.wallet import WalletDeriver, validate_seed_phrase
 from app.api import EtherscanAPI
 
 logger = logging.getLogger(__name__)
@@ -26,60 +24,59 @@ async def scan_seed_phrase(seed_phrase: str, config: Dict[str, Any]) -> List[Dic
         List of scanned wallet addresses with metadata
     """
     logger.info("Starting seed phrase scan")
-    
+
     # Validate seed phrase before processing
     is_valid, validation_error = validate_seed_phrase(seed_phrase)
     if not is_valid:
         from app.logger import log_seed_phrase_error
         log_seed_phrase_error(seed_phrase, validation_error)
         return []
-    
-    # Get gap limit from config
-    gap_limit = config.get('scan_settings', {}).get('gap_limit', 10)
+
+    # Extract scan settings once
+    scan_settings = config.get('scan_settings', {})
+    gap_limit = scan_settings.get('gap_limit', 20)
+    batch_size = scan_settings.get('batch_size', 5)
+    check_balance = scan_settings.get('check_balance', True)
+    check_transactions = scan_settings.get('check_transactions', True)
+    include_private_keys = scan_settings.get('include_private_keys', True)
     logger.debug(f"Using gap limit of {gap_limit}")
-    
-    # Create API instance for blockchain data
-    api = EtherscanAPI(api_key=config.get('api_keys', {}).get('etherscan', ''))
-    
+
     # Derive addresses from seed phrase
     wallet_deriver = WalletDeriver(
-        derivation_paths=config.get('scan_settings', {}).get('derivation_paths', []),
+        derivation_paths=scan_settings.get('derivation_paths', []),
         gap_limit=gap_limit
     )
-    
+
     # Derive all addresses for the seed phrase (up to 100 per path)
     addresses = wallet_deriver.derive_all_addresses(seed_phrase)
     logger.info(f"Derived {len(addresses)} addresses from seed phrase")
-    
-    # Check for options in config
-    check_balance = config.get('scan_settings', {}).get('check_balance', True)
-    check_transactions = config.get('scan_settings', {}).get('check_transactions', True)
-    include_private_keys = config.get('scan_settings', {}).get('include_private_keys', True)
-    
-    # Add blockchain data to addresses
-    enriched_addresses = await enrich_addresses(
-        addresses, 
-        api=api,
-        check_balance=check_balance,
-        check_transactions=check_transactions,
-        gap_limit=gap_limit
-    )
-    
+
+    # Create API instance and enrich addresses with blockchain data
+    async with EtherscanAPI(api_key=config.get('api_keys', {}).get('etherscan', '')) as api:
+        enriched_addresses = await enrich_addresses(
+            addresses,
+            api=api,
+            check_balance=check_balance,
+            check_transactions=check_transactions,
+            gap_limit=gap_limit,
+            batch_size=batch_size
+        )
+
     # Add seed phrase to each address for reference
     for address in enriched_addresses:
         address['seed_phrase'] = seed_phrase
-    
-    # Handle private keys based on config - DO NOT MASK if include_private_keys is true
+
+    # Handle private keys based on config
     if not include_private_keys:
         for address in enriched_addresses:
             if "private_key" in address:
                 address["private_key"] = "[MASKED]"
-    
+
     # Filter addresses based on gap limit logic
     final_addresses = apply_gap_limit(enriched_addresses, gap_limit)
-    
+
     logger.info(f"Found {len([a for a in final_addresses if a.get('used', False)])} used addresses")
-    
+
     return final_addresses
 
 def apply_gap_limit(addresses: List[Dict[str, Any]], gap_limit: int) -> List[Dict[str, Any]]:
@@ -145,22 +142,24 @@ def apply_gap_limit(addresses: List[Dict[str, Any]], gap_limit: int) -> List[Dic
     return final_addresses
 
 async def enrich_addresses(
-    addresses: List[Dict[str, Any]], 
+    addresses: List[Dict[str, Any]],
     api: EtherscanAPI,
     check_balance: bool = True,
     check_transactions: bool = True,
-    gap_limit: int = 10
+    gap_limit: int = 10,
+    batch_size: int = 5
 ) -> List[Dict[str, Any]]:
     """
     Add additional information to addresses like balance and transaction history.
-    
+
     Args:
         addresses: List of derived addresses
         api: API instance for fetching data
         check_balance: Whether to check address balances
         check_transactions: Whether to check transaction history
         gap_limit: Gap limit for scanning
-        
+        batch_size: Number of addresses to process per batch
+
     Returns:
         Enriched address information
     """
@@ -171,16 +170,13 @@ async def enrich_addresses(
         if path not in addresses_by_path:
             addresses_by_path[path] = []
         addresses_by_path[path].append(addr)
-    
+
     # Process each path separately
     results = []
-    
+
     for path, path_addresses in addresses_by_path.items():
         # Sort addresses by index to maintain order
         path_addresses.sort(key=lambda x: x.get('index', 0))
-        
-        # Process addresses in small batches to avoid rate limiting
-        batch_size = 5
         
         for i in range(0, len(path_addresses), batch_size):
             batch = path_addresses[i:i+batch_size]
@@ -228,36 +224,3 @@ async def enrich_addresses(
     
     return results
 
-def validate_seed_phrase(seed_phrase: str) -> tuple:
-    """
-    Validate if a seed phrase is in correct BIP39 format.
-    
-    Args:
-        seed_phrase: Seed phrase to validate
-        
-    Returns:
-        Tuple of (is_valid, error_message)
-    """
-    # Check if the seed phrase is None or empty
-    if not seed_phrase or len(seed_phrase.strip()) == 0:
-        return False, "Seed phrase is empty"
-    
-    # Check word count
-    words = seed_phrase.strip().split()
-    valid_counts = [12, 15, 18, 21, 24]
-    word_count = len(words)
-    
-    if word_count not in valid_counts:
-        return False, f"Invalid word count: {word_count} (expected one of {valid_counts})"
-    
-    # Use mnemonic library for BIP39 validation
-    try:
-        from mnemonic import Mnemonic
-        mnemo = Mnemonic("english")
-        if not mnemo.check(seed_phrase):
-            return False, "Not a valid BIP39 mnemonic (checksum failure or invalid words)"
-    except Exception as e:
-        return False, f"Validation error: {str(e)}"
-    
-    # All validation passed
-    return True, ""
